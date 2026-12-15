@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and profile settings for PLANAZO.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name shown on created plans."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Default city for discovering local plans."
+        },
+        "preferredZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Preferred neighborhood or district."
+        },
+        "defaultMaxBudget": {
+          "type": "integer",
+          "description": "Preferred maximum budget in EUR per plan."
+        },
+        "preferredVibes": {
+          "type": "array",
+          "description": "Up to 6 preferred plan vibes."
+        },
+        "isAdultConfirmed": {
+          "type": "boolean",
+          "description": "Confirms the user is 18+."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "city",
+        "preferredZone",
+        "defaultMaxBudget",
+        "preferredVibes",
+        "isAdultConfirmed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPlan": {
+      "title": "SavedPlan",
+      "description": "A curated or AI-generated plan bookmarked by the user.",
+      "type": "object",
+      "properties": {
+        "planId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "cerca",
+            "eventos",
+            "gastronomia",
+            "rooftops",
+            "aire_libre",
+            "cultura"
+          ]
+        },
+        "companyMode": {
+          "type": "string",
+          "enum": ["solo", "amigos", "gente_nueva"]
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "priceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "minGroup": {
+          "type": "integer"
+        },
+        "maxGroup": {
+          "type": "integer"
+        },
+        "tempMinC": {
+          "type": "integer"
+        },
+        "tempMaxC": {
+          "type": "integer"
+        },
+        "timeOfDay": {
+          "type": "string",
+          "enum": ["manana", "tarde", "sunset", "noche", "madrugada"]
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "vibe": {
+          "type": "string",
+          "enum": ["chill", "social", "intenso", "creativo"]
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["interior", "exterior", "mixto"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "itinerary": {
+          "type": "array"
+        },
+        "insiderTip": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "imageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "isAiGenerated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "planId",
+        "ownerId",
+        "title",
+        "subtitle",
+        "category",
+        "companyMode",
+        "zone",
+        "city",
+        "priceEur",
+        "priceLabel",
+        "minGroup",
+        "maxGroup",
+        "tempMinC",
+        "tempMaxC",
+        "timeOfDay",
+        "durationLabel",
+        "vibe",
+        "environment",
+        "description",
+        "itinerary",
+        "insiderTip",
+        "imageKey",
+        "isAiGenerated",
+        "createdAt"
+      ]
+    },
+    "OpenPlan": {
+      "title": "OpenPlan",
+      "description": "An open social plan for adults (18+) to meet new people in their area.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "cerca",
+            "eventos",
+            "gastronomia",
+            "rooftops",
+            "aire_libre",
+            "cultura"
+          ]
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "priceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "maxSpots": {
+          "type": "integer"
+        },
+        "attendeeCount": {
+          "type": "integer"
+        },
+        "tempMinC": {
+          "type": "integer"
+        },
+        "tempMaxC": {
+          "type": "integer"
+        },
+        "timeOfDay": {
+          "type": "string",
+          "enum": ["manana", "tarde", "sunset", "noche", "madrugada"]
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "vibe": {
+          "type": "string",
+          "enum": ["chill", "social", "intenso", "creativo"]
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["interior", "exterior", "mixto"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "itinerary": {
+          "type": "array"
+        },
+        "meetupSpot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "scheduledDateLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "imageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "full", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "creatorId",
+        "creatorName",
+        "title",
+        "category",
+        "zone",
+        "city",
+        "priceEur",
+        "priceLabel",
+        "maxSpots",
+        "attendeeCount",
+        "tempMinC",
+        "tempMaxC",
+        "timeOfDay",
+        "durationLabel",
+        "vibe",
+        "environment",
+        "description",
+        "itinerary",
+        "meetupSpot",
+        "scheduledDateLabel",
+        "imageKey",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OpenPlanAttendee": {
+      "title": "OpenPlanAttendee",
+      "description": "Attendee membership document under an open plan.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "joinedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user preferences and +18 confirmation."
+    },
+    "/users/{userId}/savedPlans/{planId}": {
+      "schema": { "$ref": "#/entities/SavedPlan" },
+      "description": "Bookmarked and AI-generated plans saved by a user."
+    },
+    "/openPlans/{planId}": {
+      "schema": { "$ref": "#/entities/OpenPlan" },
+      "description": "Community open plans for meeting new people."
+    },
+    "/openPlans/{planId}/attendees/{attendeeId}": {
+      "schema": { "$ref": "#/entities/OpenPlanAttendee" },
+      "description": "Attendees joined to an open plan."
+    }
+  }
+}

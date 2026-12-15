@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['cerca', 'eventos', 'gastronomia', 'rooftops', 'aire_libre', 'cultura'];
+    }
+
+    function isValidCompanyMode(mode) {
+      return mode in ['solo', 'amigos', 'gente_nueva'];
+    }
+
+    function isValidTimeOfDay(t) {
+      return t in ['manana', 'tarde', 'sunset', 'noche', 'madrugada'];
+    }
+
+    function isValidVibe(v) {
+      return v in ['chill', 'social', 'intenso', 'creativo'];
+    }
+
+    function isValidEnvironment(env) {
+      return env in ['interior', 'exterior', 'mixto'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'city', 'preferredZone',
+          'defaultMaxBudget', 'preferredVibes', 'isAdultConfirmed',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'city', 'preferredZone',
+          'defaultMaxBudget', 'preferredVibes', 'isAdultConfirmed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.preferredZone is string && data.preferredZone.size() >= 1 && data.preferredZone.size() <= 60
+        && data.defaultMaxBudget is int && data.defaultMaxBudget >= 0 && data.defaultMaxBudget <= 500
+        && data.preferredVibes is list && data.preferredVibes.size() <= 6
+        && (data.preferredVibes.size() == 0 || data.preferredVibes[0] is string)
+        && data.isAdultConfirmed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedPlan(data, userId) {
+      return data.keys().hasAll([
+          'planId', 'ownerId', 'title', 'subtitle', 'category', 'companyMode',
+          'zone', 'city', 'priceEur', 'priceLabel', 'minGroup', 'maxGroup',
+          'tempMinC', 'tempMaxC', 'timeOfDay', 'durationLabel', 'vibe',
+          'environment', 'description', 'itinerary', 'insiderTip', 'imageKey',
+          'isAiGenerated', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'planId', 'ownerId', 'title', 'subtitle', 'category', 'companyMode',
+          'zone', 'city', 'priceEur', 'priceLabel', 'minGroup', 'maxGroup',
+          'tempMinC', 'tempMaxC', 'timeOfDay', 'durationLabel', 'vibe',
+          'environment', 'description', 'itinerary', 'insiderTip', 'imageKey',
+          'isAiGenerated', 'createdAt'
+        ])
+        && isValidId(data.planId)
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160
+        && isValidCategory(data.category)
+        && isValidCompanyMode(data.companyMode)
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 60
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 1000
+        && data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 30
+        && data.minGroup is int && data.minGroup >= 1 && data.minGroup <= 30
+        && data.maxGroup is int && data.maxGroup >= data.minGroup && data.maxGroup <= 50
+        && data.tempMinC is int && data.tempMinC >= -20 && data.tempMinC <= 50
+        && data.tempMaxC is int && data.tempMaxC >= data.tempMinC && data.tempMaxC <= 55
+        && isValidTimeOfDay(data.timeOfDay)
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40
+        && isValidVibe(data.vibe)
+        && isValidEnvironment(data.environment)
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 800
+        && data.itinerary is list && data.itinerary.size() >= 1 && data.itinerary.size() <= 8
+        && data.itinerary[0] is string
+        && data.insiderTip is string && data.insiderTip.size() >= 2 && data.insiderTip.size() <= 300
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 60
+        && data.isAiGenerated is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOpenPlan(data) {
+      return data.keys().hasAll([
+          'id', 'creatorId', 'creatorName', 'title', 'category', 'zone', 'city',
+          'priceEur', 'priceLabel', 'maxSpots', 'attendeeCount', 'tempMinC',
+          'tempMaxC', 'timeOfDay', 'durationLabel', 'vibe', 'environment',
+          'description', 'itinerary', 'meetupSpot', 'scheduledDateLabel',
+          'imageKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'creatorId', 'creatorName', 'title', 'category', 'zone', 'city',
+          'priceEur', 'priceLabel', 'maxSpots', 'attendeeCount', 'tempMinC',
+          'tempMaxC', 'timeOfDay', 'durationLabel', 'vibe', 'environment',
+          'description', 'itinerary', 'meetupSpot', 'scheduledDateLabel',
+          'imageKey', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.creatorId)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && isValidCategory(data.category)
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 60
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 1000
+        && data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 30
+        && data.maxSpots is int && data.maxSpots >= 2 && data.maxSpots <= 20
+        && data.attendeeCount is int && data.attendeeCount >= 1 && data.attendeeCount <= data.maxSpots
+        && data.tempMinC is int && data.tempMinC >= -20 && data.tempMinC <= 50
+        && data.tempMaxC is int && data.tempMaxC >= data.tempMinC && data.tempMaxC <= 55
+        && isValidTimeOfDay(data.timeOfDay)
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40
+        && isValidVibe(data.vibe)
+        && isValidEnvironment(data.environment)
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 800
+        && data.itinerary is list && data.itinerary.size() >= 1 && data.itinerary.size() <= 8
+        && data.itinerary[0] is string
+        && data.meetupSpot is string && data.meetupSpot.size() >= 3 && data.meetupSpot.size() <= 140
+        && data.scheduledDateLabel is string && data.scheduledDateLabel.size() >= 2 && data.scheduledDateLabel.size() <= 60
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 60
+        && data.status in ['open', 'full', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendee(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'joinedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.joinedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'city', 'preferredZone', 'defaultMaxBudget',
+          'preferredVibes', 'isAdultConfirmed', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /savedPlans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(planId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidSavedPlan(incoming(), userId)
+          && incoming().planId == planId
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(planId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidSavedPlan(incoming(), userId)
+          && incoming().planId == existing().planId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'insiderTip', 'zone', 'priceEur', 'priceLabel'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+    }
+
+    match /openPlans/{planId} {
+      allow get: if isValidId(planId)
+        && isSignedIn()
+        && (existing().status in ['open', 'full'] || existing().creatorId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.status in ['open', 'full'] || resource.data.creatorId == request.auth.uid);
+      allow create: if isValidId(planId)
+        && isVerified()
+        && isValidOpenPlan(incoming())
+        && incoming().id == planId
+        && incoming().creatorId == request.auth.uid
+        && incoming().attendeeCount == 1
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid));
+      allow update: if isValidId(planId)
+        && isVerified()
+        && isValidOpenPlan(incoming())
+        && existing().status != 'closed'
+        && incoming().id == existing().id
+        && incoming().creatorId == existing().creatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Creator updates plan details or closes plan
+          (
+            existing().creatorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'meetupSpot', 'scheduledDateLabel', 'status', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Verified user joins open plan atomically with attendee subdoc
+          (
+            existing().status == 'open'
+            && existing().attendeeCount < existing().maxSpots
+            && incoming().attendeeCount == existing().attendeeCount + 1
+            && incoming().status == (incoming().attendeeCount >= existing().maxSpots ? 'full' : 'open')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'attendeeCount', 'status', 'updatedAt'
+            ])
+            && !exists(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+          )
+          ||
+          // Action 3: Existing non-creator attendee leaves open plan atomically
+          (
+            existing().creatorId != request.auth.uid
+            && existing().attendeeCount > 1
+            && incoming().attendeeCount == existing().attendeeCount - 1
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'attendeeCount', 'status', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+          )
+        );
+      allow delete: if isValidId(planId) && isSignedIn() && existing().creatorId == request.auth.uid;
+
+      match /attendees/{attendeeId} {
+        allow get: if isValidId(planId)
+          && isValidId(attendeeId)
+          && isSignedIn()
+          && (
+            attendeeId == request.auth.uid
+            || get(/databases/$(database)/documents/openPlans/$(planId)).data.creatorId == request.auth.uid
+            || exists(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+          );
+        allow list: if isSignedIn()
+          && (
+            get(/databases/$(database)/documents/openPlans/$(planId)).data.creatorId == request.auth.uid
+            || exists(/databases/$(database)/documents/openPlans/$(planId)/attendees/$(request.auth.uid))
+          )
+          && resource.data.uid is string;
+        allow create: if isValidId(planId)
+          && isValidId(attendeeId)
+          && isVerified()
+          && attendeeId == request.auth.uid
+          && isValidAttendee(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && (
+            (
+              !exists(/databases/$(database)/documents/openPlans/$(planId))
+              && existsAfter(/databases/$(database)/documents/openPlans/$(planId))
+              && getAfter(/databases/$(database)/documents/openPlans/$(planId)).data.creatorId == request.auth.uid
+            )
+            ||
+            (
+              exists(/databases/$(database)/documents/openPlans/$(planId))
+              && getAfter(/databases/$(database)/documents/openPlans/$(planId)).data.attendeeCount == get(/databases/$(database)/documents/openPlans/$(planId)).data.attendeeCount + 1
+            )
+          );
+        allow delete: if isValidId(planId)
+          && isValidId(attendeeId)
+          && isSignedIn()
+          && attendeeId == request.auth.uid
+          && get(/databases/$(database)/documents/openPlans/$(planId)).data.creatorId != request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PLANAZO",
+  "description": "Descubre y genera con IA planes dinámicos (+18) cerca de ti para hacer solo, con amigos o con gente nueva.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
